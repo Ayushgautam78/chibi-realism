@@ -1,0 +1,11 @@
+# secrets
+.env
+# per-project outputs and downloads
+assets/*
+!assets/window_night.png
+out/
+sfx/
+screen/
+voice/*.mp3
+*.blend1
+__pycache__/
