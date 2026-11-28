@@ -9,7 +9,7 @@ import * as PH from "./engine/polyhaven.js";
 import * as M from "./engine/materials.js";
 import { timing } from "./engine/timing.js";
 import { mix, loadBuffer, exportMP4 } from "./engine/output.js";
-import { DEG, random } from "./engine/core.js";
+import { DEG, random, Track } from "./engine/core.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -39,7 +39,8 @@ async function load(filmUrl, quality) {
   stage = new Stage({ width: film.width, height: film.height, fps: film.fps, quality });
   Sets.use(stage);
   const E = { THREE, stage, scene: stage.scene, sets: Sets, PH, M, C, POSES: C.POSES, wave: C.wave, sit: C.sit, DEG, random,
-    W: T.W, END: T.END, timing: T, character: (o) => stage.character(o), shot: (...a) => stage.shot(...a), onFrame: (f) => stage.onFrame(f) };
+    W: T.W, END: T.END, timing: T, character: (o) => stage.character(o), shot: (...a) => stage.shot(...a), onFrame: (f) => stage.onFrame(f), onPrepare: (f) => stage.onPrepare(f),
+    file: res, Track };                                                   // E.file("screen/events.json") -> URL of a project file
   await mod.build(E);
   T.END = E.END;
   if (film.captions !== false) stage.setCaptions(T.captions());
@@ -60,8 +61,9 @@ async function load(filmUrl, quality) {
   show(+params.get("t") || 0);
 }
 
-function show(time, quality) {
+async function show(time, quality) {
   t = Math.max(0, Math.min(time, T.END));
+  await stage.prepare(t);                                        // per-frame images (screens) are loaded first
   stage.render(t, quality ? QUALITY[quality] : { samples: 1, ao: stage.q.ao, dof: false, blur: false });
   $("#scrub").value = t; $("#time").textContent = `${t.toFixed(2)} / ${T.END.toFixed(2)} s`;
 }
@@ -87,18 +89,20 @@ $("#play").onclick = () => {
 let settle;
 $("#scrub").oninput = (e) => { if (playing) $("#play").click(); show(+e.target.value); clearTimeout(settle); settle = setTimeout(still, 350); };
 $("#quality").onchange = (e) => { stage.setQuality(e.target.value); still(); };
-function still() { status("Rendering a full-quality still..."); setTimeout(() => { show(t, $("#quality").value); status(`Still at ${t.toFixed(2)} s (${$("#quality").value})`); }, 30); }
-$("#still").onclick = () => { still(); setTimeout(() => download(stage.canvas.toDataURL("image/png"), `still_${t.toFixed(2)}s.png`), 80); };
+function still() { status("Rendering a full-quality still..."); setTimeout(async () => { await show(t, $("#quality").value); status(`Still at ${t.toFixed(2)} s (${$("#quality").value})`); }, 30); }
+$("#still").onclick = async () => { await show(t, $("#quality").value); download(stage.canvas.toDataURL("image/png"), `still_${t.toFixed(2)}s.png`); };
 $("#export").onclick = async () => {
   if (playing) $("#play").click();
   const ctl = new AbortController(); $("#cancel").hidden = false; $("#cancel").onclick = () => ctl.abort();
   const t0 = performance.now();
   try {
-    const blob = await exportMP4(stage, { duration: T.END, audio, signal: ctl.signal, onProgress: (f, n) => {
+    // &from=&to= export only part of the film (a test clip); the file name gets the range
+    const from = +params.get("from") || 0, to = Math.min(T.END, +params.get("to") || T.END);
+    const blob = await exportMP4(stage, { start: from, duration: to - from, audio, signal: ctl.signal, onProgress: (f, n) => {
       const el = (performance.now() - t0) / 1000, eta = el / f * (n - f);
       status(`Exporting frame ${f} / ${n}  (${Math.round(100 * f / n)} %, about ${Math.ceil(eta / 60)} min left)`);
-      $("#scrub").value = f / stage.fps; } });
-    const name = (film.title || "film").replace(/\W+/g, "_").toLowerCase() + ".mp4", path = (params.get("save") || "out") + "/" + name;
+      $("#scrub").value = from + f / stage.fps; } });
+    const name = (film.title || "film").replace(/\W+/g, "_").toLowerCase() + (from || to < T.END ? `_${from}-${to}s` : "") + ".mp4", path = (params.get("save") || "out") + "/" + name;
     const saved = await saveToServer(blob, path);                   // with serve.py: straight into the project folder
     if (!saved) download(URL.createObjectURL(blob), name);           // otherwise: a normal download (phones too)
     status(`Exported ${(blob.size / 1e6).toFixed(1)} MB in ${((performance.now() - t0) / 60000).toFixed(1)} min` + (saved ? ` to ${path}` : ""));
@@ -124,12 +128,12 @@ async function saveToServer(blob, path) {
 window.chibi = {
   get stage() { return stage; }, get timing() { return T; },
   /** render a still at time t with a quality preset; returns a PNG data URL */
-  still(time, quality = "final") { show(time, quality); return stage.canvas.toDataURL("image/png"); },
+  async still(time, quality = "final") { await show(time, quality); return stage.canvas.toDataURL("image/png"); },
   /** render and save stills through serve.py into the project folder */
   async saveStills(times, dir = "out/stills", quality = "final") {
     const out = [];
     for (const tt of times) {
-      show(tt, quality);
+      await show(tt, quality);
       const blob = await new Promise((r) => stage.canvas.toBlob(r, "image/png"));
       const p = `${dir}/s_${tt.toFixed(2).replace(".", "_")}.png`; out.push([p, await saveToServer(blob, p)]);
       await new Promise((r) => setTimeout(r, 0));

@@ -203,6 +203,9 @@ export class Stage {
   }
   /** call fn(t) every frame (props, screens, anything procedural) */
   onFrame(fn) { this.updaters.push(fn); }
+  /** async work before a frame renders, e.g. loading that frame's screen image: fn(t) returns a promise */
+  onPrepare(fn) { (this.preparers ||= []).push(fn); }
+  async prepare(t) { for (const f of this.preparers || []) await f(t); }
 
   // ---------------------------------------------------------------- camera
   /**

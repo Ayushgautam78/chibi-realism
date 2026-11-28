@@ -60,7 +60,7 @@ async function pickConfig(make, list) {
  * Render every frame of the film at full quality and encode an MP4 (H.264 + AAC, or Opus if AAC is missing).
  * stage: the Stage; audio: AudioBuffer or null.  onProgress(frame, total).  Returns a Blob.
  */
-export async function exportMP4(stage, { duration, audio = null, bitrate = 10e6, onProgress = () => {}, signal } = {}) {
+export async function exportMP4(stage, { duration, start = 0, audio = null, bitrate = 10e6, onProgress = () => {}, signal } = {}) {
   if (!("VideoEncoder" in window)) throw new Error("This browser cannot encode video (no WebCodecs). Use desktop Chrome, Edge, Android Chrome or Safari 17+.");
   const { Muxer, ArrayBufferTarget } = await import(MUXER);
   const { width, height, fps } = stage;
@@ -82,7 +82,9 @@ export async function exportMP4(stage, { duration, audio = null, bitrate = 10e6,
   for (let f = 0; f < total; f++) {
     if (signal?.aborted) throw new Error("export cancelled");
     if (err) throw err;
-    stage.render(f / fps);
+    const tf = start + f / fps;                                  // film time (start > 0: a test clip from the middle)
+    await stage.prepare(tf);
+    stage.render(tf);
     const frame = new VideoFrame(stage.canvas, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
     venc.encode(frame, { keyFrame: f % (fps * 2) === 0 }); frame.close();
     while (venc.encodeQueueSize > 3) await new Promise((r) => setTimeout(r, 1));
@@ -93,11 +95,11 @@ export async function exportMP4(stage, { duration, audio = null, bitrate = 10e6,
   if (acfg) {
     const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => { err = e; } });
     aenc.configure(acfg);
-    const sr = audio.sampleRate, N = Math.min(audio.length, Math.round(duration * sr)), step = 4096;
+    const sr = audio.sampleRate, s0 = Math.round(start * sr), N = Math.min(audio.length - s0, Math.round(duration * sr)), step = 4096;
     const L = audio.getChannelData(0), R = audio.getChannelData(1);
     for (let i = 0; i < N; i += step) {
       const n = Math.min(step, N - i), data = new Float32Array(n * 2);
-      data.set(L.subarray(i, i + n), 0); data.set(R.subarray(i, i + n), n);
+      data.set(L.subarray(s0 + i, s0 + i + n), 0); data.set(R.subarray(s0 + i, s0 + i + n), n);
       const ad = new AudioData({ format: "f32-planar", sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / sr), data });
       aenc.encode(ad); ad.close();
     }

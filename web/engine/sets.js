@@ -289,16 +289,29 @@ export async function room({ day = false } = {}) {
     model("desk_lamp_arm_01", { loc: [0.47, 0.18, DESK_Z], rot: 210 }), model("book_encyclopedia_set_01", { loc: [0.5, -0.12, DESK_Z], rot: 90, height: 0.24 }),
     model("standing_picture_frame_01", { loc: [-0.3, -0.18, DESK_Z], rot: 160 }), model("potted_plant_02", { loc: [1.0, 0.9], rot: 40 }),
     model("wooden_bookshelf_worn", { loc: [-1.2, WALL_Y - 0.32] }), model("wall_clock", { loc: [-0.55, WALL_Y, 1.75], onGround: false }),
+    model("stationery_supplies", { loc: [0.36, -0.22, DESK_Z], rot: 15 }),
+    model("office_notepads", { loc: [0.32, -0.05, DESK_Z], rot: -10, keep: ["note_stack", "note_sheet"] }),
   ];
   await Promise.all(jobs);
   corkboard(0.25, WALL_Y, 1.55); fairyLights(-1, 1, 2.05, 0.22, WALL_Y - 0.015);
+  // front wall (seen in the over-the-shoulder shots): a night-city window
+  const winTex = await new THREE.TextureLoader().loadAsync(new URL("../assets/window_night.png", import.meta.url).href);
+  winTex.colorSpace = THREE.SRGBColorSpace;
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: day ? 3 : 1 }));
+  win.rotation.order = "ZYX"; win.rotation.set(Math.PI / 2, 0, Math.PI); win.position.set(-0.45, FRONT_Y + 0.01, 1.45); _stage.scene.add(win);
+  const frm = M.flat([0.85, 0.84, 0.8], 0.4);
+  for (const [sx, sz, px, pz] of [[1.28, 0.05, 0, 0.47], [1.28, 0.05, 0, -0.47], [0.05, 0.98, 0.62, 0], [0.05, 0.98, -0.62, 0], [0.035, 0.9, 0, 0]])
+    box([sx, 0.05, sz], [-0.45 + px, FRONT_Y + 0.03, 1.45 + pz], frm);
   const screen = laptop([0, 0.1, DESK_Z], 180);
-  _stage.light("spot", { loc: [0.38, 0.12, DESK_Z + 0.55], energy: 35, color: [1, 0.7, 0.42], spot: 110, target: [0, SEAT_Y, 1.05], shadow: true });
+  const lamp = _stage.light("spot", { loc: [0.38, 0.12, DESK_Z + 0.55], energy: 35, color: [1, 0.7, 0.42], spot: 110, target: [0, SEAT_Y, 1.05], shadow: true });
   _stage.light("area", { loc: [0, 0.16, DESK_Z + 0.14], energy: 6, color: [1, 0.97, 0.9], size: 0.28, target: [0, SEAT_Y, 1.2] });
   _stage.light("area", { loc: [0.7, WALL_Y - 0.15, 1.6], energy: 25, color: [0.45, 0.55, 1], size: 0.8, target: [0, SEAT_Y, 1.1] });
   _stage.light("area", { loc: [0.3, -1.8, 1.4], energy: 18, color: [1, 0.85, 0.7], size: 1.5, target: [0, SEAT_Y, 1] });
   if (day) _stage.light("area", { loc: [-1.6, -0.5, 1.6], energy: 160, color: [1, 0.97, 0.92], size: 1.6, target: [0, SEAT_Y, 1] });
-  return { screen };
+  // lamp.userData.watts = its energy in watts; set lamp.intensity = watts / (4 pi) to animate it (e.g. a flicker)
+  lamp.userData.watts = 35;
+  return { screen, lamp };
 }
 
 /** modern aluminium laptop; returns {mesh, canvas, ctx, update()} - draw your UI on ctx, then call update() */
