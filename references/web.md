@@ -1,8 +1,8 @@
 # The web engine (three.js): no Blender needed
 
 The same chibi character and the same kind of photoreal worlds, rendered by three.js in any modern browser:
-desktop, laptop, Android, iPhone/iPad, or a cloud agent with a headless Chrome.  Export needs WebCodecs
-(Chrome, Edge, Android Chrome, recent Safari); where the browser cannot encode audio, the MP4 is silent.  Use it when Blender
+a desktop or laptop, an Android phone or tablet (Chrome), or a cloud agent with a headless Chrome.  Export needs
+WebCodecs (Chrome, Edge, Android Chrome); where the browser cannot encode audio, the MP4 is silent.  Use it when Blender
 is not available (phones, tablets, cloud agents, Chromebooks) or when speed matters: a final-quality frame takes
 about 0.7 s (photo worlds) to 4.5 s (dense 3D sets) on a laptop with integrated graphics, so a 30 s video exports
 in minutes, not hours.

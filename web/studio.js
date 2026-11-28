@@ -43,7 +43,7 @@ async function load(filmUrl, quality) {
     file: res, Track };                                                   // E.file("screen/events.json") -> URL of a project file
   await mod.build(E);
   T.END = E.END;
-  if (film.captions !== false) stage.setCaptions(T.captions());
+  if (film.captions !== false && params.get("captions") !== "0") stage.setCaptions(T.captions());   // &captions=0: clean plates for editing
   const host = $("#view"); host.innerHTML = ""; host.appendChild(stage.canvas);
   $("#scrub").max = T.END; $("#title").textContent = film.title || "Untitled film";
   // sound (optional): narration + Foley from the project folder
@@ -104,7 +104,7 @@ $("#export").onclick = async () => {
       const el = (performance.now() - t0) / 1000, eta = el / f * (n - f);
       status(`Exporting frame ${f} / ${n}  (${Math.round(100 * f / n)} %, about ${Math.ceil(eta / 60)} min left)`);
       $("#scrub").value = from + f / stage.fps; } });
-    const name = (film.title || "film").replace(/\W+/g, "_").toLowerCase() + (from || to < T.END ? `_${from}-${to}s` : "") + ".mp4", path = (params.get("save") || "out") + "/" + name;
+    const name = (film.title || "film").replace(/\W+/g, "_").toLowerCase() + (from || to < T.END ? `_${from}-${to}s` : "") + (params.get("captions") === "0" ? "_clean" : "") + ".mp4", path = (params.get("save") || "out") + "/" + name;
     const saved = await saveToServer(blob, path);                   // with serve.py: straight into the project folder
     if (!saved) download(URL.createObjectURL(blob), name);           // otherwise: a normal download (phones too)
     status(`Exported ${(blob.size / 1e6).toFixed(1)} MB in ${((performance.now() - t0) / 60000).toFixed(1)} min` + (saved ? ` to ${path}` : ""));

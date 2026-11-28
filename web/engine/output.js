@@ -1,5 +1,5 @@
-// Sound mixing and MP4 export, all inside the browser (WebCodecs + mp4-muxer).  Works on desktop Chrome/Edge,
-// Android Chrome and recent Safari.  Frames are rendered one by one at full quality, so the video is perfectly
+// Sound mixing and MP4 export, all inside the browser (WebCodecs + mp4-muxer).  Works on desktop Chrome/Edge
+// and Android Chrome.  Frames are rendered one by one at full quality, so the video is perfectly
 // smooth however slow the device is.
 const MUXER = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm";
 
@@ -61,7 +61,7 @@ async function pickConfig(make, list) {
  * stage: the Stage; audio: AudioBuffer or null.  onProgress(frame, total).  Returns a Blob.
  */
 export async function exportMP4(stage, { duration, start = 0, audio = null, bitrate = 10e6, onProgress = () => {}, signal } = {}) {
-  if (!("VideoEncoder" in window)) throw new Error("This browser cannot encode video (no WebCodecs). Use desktop Chrome, Edge, Android Chrome or Safari 17+.");
+  if (!("VideoEncoder" in window)) throw new Error("This browser cannot encode video (no WebCodecs). Use desktop Chrome, Edge or Android Chrome.");
   const { Muxer, ArrayBufferTarget } = await import(MUXER);
   const { width, height, fps } = stage;
   const vmake = (codec) => ({ codec, width, height, bitrate, framerate: fps, avc: { format: "avc" } }); vmake.Encoder = VideoEncoder;
