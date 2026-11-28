@@ -92,6 +92,8 @@ $("#quality").onchange = (e) => { stage.setQuality(e.target.value); still(); };
 function still() { status("Rendering a full-quality still..."); setTimeout(async () => { await show(t, $("#quality").value); status(`Still at ${t.toFixed(2)} s (${$("#quality").value})`); }, 30); }
 $("#still").onclick = async () => { await show(t, $("#quality").value); download(stage.canvas.toDataURL("image/png"), `still_${t.toFixed(2)}s.png`); };
 $("#export").onclick = async () => {
+  await window.chibi.ready;                                      // never export a film that is still loading
+  if (!stage) { status("Load a film first."); return; }
   if (playing) $("#play").click();
   const ctl = new AbortController(); $("#cancel").hidden = false; $("#cancel").onclick = () => ctl.abort();
   const t0 = performance.now();
