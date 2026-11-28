@@ -1,6 +1,6 @@
 ---
 name: chibi-realism
-description: Make short narrated 3D videos (Shorts/Reels/X, 16:9 or 9:16, ~20-60 s) starring an expressive big-head "chibi" cartoon character rendered with real materials (real eyeballs, strand hair, subsurface skin, knit/denim fabric) inside photoreal Blender sets (a cozy room, a mountain hill station, a town street, a forest) with real Poly Haven assets, ElevenLabs narration, clean Foley and subtitles, all built by code in headless Blender. Use this whenever someone wants a cartoon-character explainer or story video in Blender, "a character like a Pixar/vinyl-toy figure in a real-looking world", a stickman/chibi/mascot animation, a product or tool explainer with a character at a desk, or an outdoor scene (mountains, hills, streets, buildings) with an animated character, even if they don't name this skill.
+description: Make short narrated 3D videos (Shorts/Reels/X, 16:9 or 9:16, ~20-60 s) starring an expressive big-head "chibi" cartoon character with real materials (real eyeballs, strand hair, subsurface skin, knit/denim fabric) in photoreal worlds (park, stadium, city street, living room, mountain hill station, forest, desk room) with Poly Haven assets, ElevenLabs narration, clean Foley and subtitles, all built by code. Two engines, headless Blender for the best light or three.js in any browser (no install, works from phones and cloud agents, exports MP4 in minutes). Use this whenever someone wants a cartoon-character explainer or story video, "a Pixar/vinyl-toy figure in a real-looking world", a stickman/chibi/mascot animation, a product or tool explainer with a character, a 3D animation with three.js or without Blender, or an animated character in any real place, even if they don't name this skill.
 ---
 
 # Chibi realism: cartoon character, real world
@@ -9,13 +9,28 @@ A chibi character (round head about a third of his height, small clothed body, f
 premium collectible: wet eyes with iris and moving lids, strand-clump hair, skin with pores and subsurface glow,
 real knit and denim textures.  He acts (walks, sits, types, waves, shrugs, nods, gestures) with a face that moves
 (brows, lids, gaze, mouth shapes with lips/teeth/tongue).  The world around him is photoreal: Poly Haven HDRI skies,
-photo-scanned models and PBR textures, real lighting, depth of field, motion blur.  Everything is Python run by
-headless Blender, so the agent builds, previews and renders the whole film itself.
+photo-scanned models and PBR textures, real lighting, depth of field, motion blur.  Everything is code, so the agent
+builds, previews and renders the whole film itself.
 
 The look that works: **the character is stylised, everything else is real.**  Real light falling on a stylised
 character is what sells it; a stylised world (flat colours, boxy procedural props) makes the whole thing look cheap.
 
-## Requirements
+## Pick an engine first
+
+| | Blender (`scripts/`) | Web, three.js (`web/`) |
+|---|---|---|
+| Needs | Blender 4.2+, Python, ffmpeg | any modern browser; Python only for the optional local server |
+| Runs on | a desktop or laptop | also phones, tablets, Chromebooks, cloud agents with headless Chrome |
+| Frame time (laptop iGPU, 720p) | 15-35 s | about 0.7 s (photo worlds) to 4.5 s (dense 3D sets), final quality |
+| Light | ray-traced GI, the very best | HDRI image light, measured sun, soft shadows, AO, real DOF and motion blur |
+| Worlds | built 3D sets | photo worlds (any Poly Haven HDRI: park, stadium, street, rooms) + built 3D sets |
+
+Use **Blender** when it is installed and the user wants the absolute best quality and can wait hours.  Use the
+**web engine** when Blender is missing (phones, cloud, "no Blender"), when time matters, or for real-place scenes
+(photo worlds).  Same character, same pose and face API, same Z-up coordinates, so films port between them.
+For the web engine read `references/web.md` now: it has its own workflow, staging rules and automation API.
+
+## Requirements (Blender engine)
 
 - Blender 4.2+ (tested on 5.3) - `scripts/paths.py` finds it, or set `BLENDER`
 - Python 3.10+ with Pillow; ffmpeg on PATH
@@ -28,7 +43,8 @@ Check an install in seconds (no rendering): `blender -b --factory-startup -P <sk
 
 ## Layout
 
-The skill folder holds the library; **each video is its own project folder** (run every command from there):
+The skill folder holds the library; **each video is its own project folder** (run every command from there).
+The web engine lives in `<skill>/web/` (studio, engine, `serve.py`, templates, examples): see `references/web.md`.
 
 ```
 <skill>/scripts/   paths kit rig character room outdoor scene_setup timing  (imported inside Blender)
@@ -90,3 +106,4 @@ so a mistake found in a still costs seconds and the same mistake found after a f
 - `references/sets.md` - indoor room, outdoor hill station / street / forest, HDRIs, terrain, scatter, houses, lighting
 - `references/camera-and-render.md` - cameras, cuts, depth of field, render settings and timings, resumable renders
 - `references/sound.md` - narration, Foley prompts, cue timing, mixing levels, subtitles
+- `references/web.md` - the three.js engine: film modules, photo worlds and staging rules, stills, MP4 export, automation

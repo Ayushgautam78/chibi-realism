@@ -2,13 +2,14 @@
 
 # chibi-realism
 
-**Cartoon character. Photoreal world. Built entirely by your AI agent in Blender.**
+**Cartoon character. Photoreal world. Built entirely by your AI agent, in Blender or right in the browser.**
 
 An agent skill that turns a one-line idea into a finished, narrated short video: an expressive chibi character
 acting inside a photoreal 3D world, with voice-over, sound effects and subtitles.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-orange.svg)](https://www.blender.org/download/)
+[![three.js r187](https://img.shields.io/badge/three.js-r187-black.svg)](https://threejs.org)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/downloads/)
 [![Assets: CC0](https://img.shields.io/badge/Assets-Poly%20Haven%20CC0-green.svg)](https://polyhaven.com)
 
@@ -23,12 +24,24 @@ acting inside a photoreal 3D world, with voice-over, sound effects and subtitles
   <img src="docs/finale.jpg" width="49%" alt="Closing shot">
 </p>
 
-<p align="center"><sub>Frames from the included example, a 30-second explainer rendered on a laptop with integrated graphics.</sub></p>
+<p align="center"><sub>Blender engine: frames from the included example, a 30-second explainer rendered on a laptop with integrated graphics.</sub></p>
+
+<p align="center">
+  <img src="docs/web/stadium_wide.jpg" width="49%" alt="Stadium">
+  <img src="docs/web/park_closeup.jpg" width="49%" alt="Garden close-up">
+  <img src="docs/web/hill_valley.jpg" width="49%" alt="Alpine hill station">
+  <img src="docs/web/lounge_wide.jpg" width="49%" alt="Living room">
+  <img src="docs/web/street_point.jpg" width="49%" alt="City street">
+  <img src="docs/web/desk_screen.jpg" width="49%" alt="Desk room with a live laptop screen">
+</p>
+
+<p align="center"><sub>Web engine (three.js, no Blender): stills from the included examples, 0.7 to 4.5 seconds per frame on the same laptop.</sub></p>
 
 ## Contents
 
 - [Features](#features)
 - [Quick start](#quick-start)
+- [Two engines](#two-engines)
 - [Setup](#setup)
 - [How a video gets made](#how-a-video-gets-made)
 - [Sets](#sets)
@@ -48,7 +61,9 @@ acting inside a photoreal 3D world, with voice-over, sound effects and subtitles
 
 **A world that looks real**
 - Poly Haven HDRI skies, photo-scanned models and PBR textures
-- Ready-made sets: a cosy night room, a mountain hill station, a town street and a forest clearing
+- Photo worlds: the character stands inside any Poly Haven HDRI (parks, stadiums, streets, living rooms), lit by it,
+  with a sun measured from the photo so the shadows agree
+- Built sets: a desk room, a mountain hill station above a valley, a town street and a forest clearing
 - Building blocks for anything else: terrain, scattered trees and rocks, houses, railings, paths, valley mist
 - Real lighting, depth of field and motion blur
 
@@ -76,6 +91,32 @@ git clone https://github.com/Ayushgautam78/chibi-realism ~/.claude/skills/chibi-
 ```
 
 Claude Code then picks the skill up on its own whenever you ask for this kind of video.
+
+## Two engines
+
+| | Blender | Web (three.js) |
+|---|---|---|
+| Needs | Blender 4.2+, Python, ffmpeg | A modern browser. Nothing to install. |
+| Runs on | Desktops and laptops | Also phones, tablets, Chromebooks and cloud agents |
+| Final frame, 720p, laptop iGPU | 15 to 35 seconds | About 0.7 s (photo worlds) to 4.5 s (dense 3D sets) |
+| Light | Ray-traced global illumination | HDRI image light, measured sun, soft shadows, real depth of field and motion blur |
+
+Same character, same animation API, same coordinates. The agent picks the engine; ask for "no Blender" or "three.js"
+to choose the web one.
+
+### Try the web engine
+
+```bash
+python web/serve.py web/examples
+```
+
+Open `http://localhost:8765/?film=/project/stadium/film.js` (or `park`, `street`, `lounge`, `hill-station`, `desk`),
+scrub, save stills, and press **Export MP4**. The video is rendered frame by frame at full quality and encoded in
+the browser.
+
+On a phone or tablet, host the `web/` folder on any static host (GitHub Pages works) and open
+`.../web/?film=examples/stadium/film.js`, or tap **Open film files** and pick a `film.js`. Details for agents are
+in [`references/web.md`](references/web.md).
 
 ## Setup
 
@@ -167,7 +208,13 @@ chibi-realism/
 │   ├── render_film.py           Resumable, laptop-friendly renderer
 │   ├── assemble.py              Frames, voice, Foley and subtitles into an MP4
 │   └── selftest.py              Install check, no rendering
-├── templates/film_outdoor.py    Starter film for outdoor scenes
+├── web/                         The three.js engine
+│   ├── index.html, studio.js    Studio: play, stills, MP4 export (phones too)
+│   ├── serve.py                 Local server that saves stills and videos into the project
+│   ├── engine/                  Character, sets, lighting, sound mix, MP4 encoder
+│   ├── templates/film.js        Starter film
+│   └── examples/                park, stadium, street, lounge, hill-station, desk
+├── templates/film_outdoor.py    Starter film for outdoor scenes (Blender)
 └── examples/claude-code-short/  Complete example: indoor set, seated acting, animated laptop screen
 ```
 
@@ -175,13 +222,14 @@ chibi-realism/
 
 Measured on a laptop with integrated graphics at 720p:
 
-| Task | Time |
-|---|---|
-| Render, per frame | About 15 to 35 seconds |
-| 30-second video at 20 fps | About 4 to 5 hours |
-| Preview stills | A few minutes |
+| Task | Blender | Web engine |
+|---|---|---|
+| Final frame | About 15 to 35 seconds | About 0.7 s (photo worlds) to 4.5 s (hill station) |
+| 30-second video, final quality | About 4 to 5 hours (20 fps) | About 8 to 55 minutes (24 fps) |
+| 3 to 5 second test clip | About 30 minutes | Under a minute at draft quality |
+| Preview stills | A few minutes | Seconds |
 
-The renderer keeps every finished frame, so after a stop, a reboot or a crash you simply run it again.
+The Blender renderer keeps every finished frame, so after a stop, a reboot or a crash you simply run it again.
 
 ## Troubleshooting
 
